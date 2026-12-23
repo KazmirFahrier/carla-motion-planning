@@ -96,7 +96,9 @@ PATH_SELECT_WEIGHT     = 10
 A_MAX                  = 1.5              # m/s^2
 SLOW_SPEED             = 2.0              # m/s
 STOP_LINE_BUFFER       = 3.5              # m
-LEAD_VEHICLE_LOOKAHEAD = 20.0             # m
+LEAD_VEHICLE_LOOKAHEAD = 35.0             # m, stopping from 8.33 m/s at
+                                          # A_MAX takes 23.1 m, plus one
+                                          # car length and a margin
 LP_FREQUENCY_DIVISOR   = 2                # Frequency divisor to make the 
                                           # local planner operate at a lower
                                           # frequency than the controller
@@ -105,9 +107,11 @@ LP_FREQUENCY_DIVISOR   = 2                # Frequency divisor to make the
                                           # number.
 
 # Scenario-specific parameters
-STOP_SIGN_FILE        = 'stop_sign_params.txt'
+STOP_SIGN_FILE        = os.path.join(os.path.dirname(os.path.realpath(__file__)),
+                                     'stop_sign_params.txt')
 STOP_SIGN_FENCELENGTH = 5        # m
-PARKED_CAR_FILE       = 'parked_vehicle_params.txt'
+PARKED_CAR_FILE       = os.path.join(os.path.dirname(os.path.realpath(__file__)),
+                                     'parked_vehicle_params.txt')
 
 # Path interpolation parameters
 INTERP_MAX_POINTS_PLOT    = 10   # number of points used for displaying
@@ -285,7 +289,7 @@ def write_trajectory_file(x_list, y_list, v_list, t_list, collided_list):
 
     with open(file_name, 'w') as trajectory_file: 
         for i in range(len(x_list)):
-            trajectory_file.write('%3.3f, %3.3f, %2.3f, %6.3f %r\n' %\
+            trajectory_file.write('%3.3f, %3.3f, %2.3f, %6.3f, %r\n' %\
                                   (x_list[i], y_list[i], v_list[i], t_list[i],
                                    collided_list[i]))
 
@@ -374,8 +378,8 @@ def exec_waypoint_nav_demo(args):
                     [0, 0                       ],
                     [0, STOP_SIGN_FENCELENGTH]])
             rotyaw = np.array([
-                    [np.cos(yaw), np.sin(yaw)],
-                    [-np.sin(yaw), np.cos(yaw)]])
+                    [np.cos(yaw), -np.sin(yaw)],
+                    [np.sin(yaw), np.cos(yaw)]])
             spos_shift = np.array([
                     [x, x],
                     [y, y]])
@@ -408,8 +412,8 @@ def exec_waypoint_nav_demo(args):
                     [-xrad, -xrad, -xrad, 0,    xrad, xrad, xrad,  0    ],
                     [-yrad, 0,     yrad,  yrad, yrad, 0,    -yrad, -yrad]])
             rotyaw = np.array([
-                    [np.cos(yaw), np.sin(yaw)],
-                    [-np.sin(yaw), np.cos(yaw)]])
+                    [np.cos(yaw), -np.sin(yaw)],
+                    [np.sin(yaw), np.cos(yaw)]])
             cpos_shift = np.array([
                     [x, x, x, x, x, x, x, x],
                     [y, y, y, y, y, y, y, y]])
@@ -638,6 +642,7 @@ def exec_waypoint_nav_demo(args):
 
         # Initialize the current timestamp.
         current_timestamp = start_timestamp
+        last_plan_timestamp = start_timestamp
 
         # Initialize collision history
         prev_collision_vehicles    = 0
@@ -718,8 +723,10 @@ def exec_waypoint_nav_demo(args):
                 # flow of the planner, which in turn will help you implement the functions
                 # flagged for you in the TODO's.
 
-                # Compute open loop speed estimate.
-                open_loop_speed = lp._velocity_planner.get_open_loop_speed(current_timestamp - prev_timestamp)
+                # Compute open loop speed estimate, using the time since the
+                # last plan (LP_FREQUENCY_DIVISOR frames, not one).
+                open_loop_speed = lp._velocity_planner.get_open_loop_speed(current_timestamp - last_plan_timestamp)
+                last_plan_timestamp = current_timestamp
 
                 # Calculate the goal state set in the local frame for the local planner.
                 # Current speed should be open loop for the velocity profile generation.
@@ -831,7 +838,7 @@ def exec_waypoint_nav_demo(args):
                 # Update live plotter with new feedback
                 trajectory_fig.roll("trajectory", current_x, current_y)
                 trajectory_fig.roll("car", current_x, current_y)
-                if lead_car_pos:    # If there exists a lead car, plot it
+                if len(lead_car_pos) > 1: # If there exists a lead car, plot it
                     trajectory_fig.roll("leadcar", lead_car_pos[1][0],
                                         lead_car_pos[1][1])
                 forward_speed_fig.roll("forward_speed", 
@@ -853,7 +860,7 @@ def exec_waypoint_nav_demo(args):
                             # Colour paths according to collision checking.
                             if not collision_check_array[path_counter]:
                                 colour = 'r'
-                            elif i == best_index:
+                            elif path_counter == best_index:
                                 colour = 'k'
                             else:
                                 colour = 'b'

@@ -116,9 +116,12 @@ class Controller2D(object):
         self.vars.create_var('ki', 0.30)
         self.vars.create_var('integrator_min', 0.0)
         self.vars.create_var('integrator_max', 10.0)
-        self.vars.create_var('kd', 0.13)
+        # The planned speed moves in small steps, one per plan, and a derivative
+        # term answers every step with a kick on the pedals.
+        self.vars.create_var('kd', 0.0)
+        self.vars.create_var('brake_deadband', 0.05)
         self.vars.create_var('kp_heading', 8.00)
-        self.vars.create_var('k_speed_crosstrack', 0.00)
+        self.vars.create_var('k_speed_crosstrack', 1.00)
         self.vars.create_var('cross_track_deadband', 0.01)
         self.vars.create_var('x_prev', 0.0)
         self.vars.create_var('y_prev', 0.0)
@@ -138,6 +141,11 @@ class Controller2D(object):
             v_error_rate_of_change      = (self.vars.v_error - self.vars.v_error_prev) /\
                                           (t - self.vars.t_prev)
 
+            # Drop the stored integral when the plan asks for a standstill, so
+            # that it does not push the car past the stop.
+            if v_desired <= 0.0:
+                self.vars.v_error_integral = 0.0
+
             # cap the integrator sum to a min/max
             self.vars.v_error_integral = \
                     np.fmax(np.fmin(self.vars.v_error_integral, 
@@ -147,6 +155,13 @@ class Controller2D(object):
             throttle_output = self.vars.kp * self.vars.v_error +\
                               self.vars.ki * self.vars.v_error_integral +\
                               self.vars.kd * v_error_rate_of_change
+
+            # A negative output brakes. Inside the deadband the car just coasts,
+            # so that the two pedals do not fight.
+            if throttle_output < 0.0:
+                brake_output    = max(0.0, -throttle_output - \
+                                      self.vars.brake_deadband)
+                throttle_output = 0.0
 
             # Find cross track error (assume point with closest distance)
             crosstrack_error = float("inf")
@@ -160,7 +175,6 @@ class Controller2D(object):
             crosstrack_error = np.linalg.norm(crosstrack_vector)
 
             # set deadband to reduce oscillations
-            print(crosstrack_error)
             if crosstrack_error < self.vars.cross_track_deadband:
                 crosstrack_error = 0.0
 

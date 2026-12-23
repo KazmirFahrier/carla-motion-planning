@@ -300,15 +300,15 @@ class BehaviouralPlanner:
 
                 v1     = np.subtract(wp_2, wp_1)
                 v2     = np.subtract(s_1, wp_2)
-                sign_1 = np.sign(np.cross(v1, v2))
+                sign_1 = np.sign(cross_2d(v1, v2))
                 v2     = np.subtract(s_2, wp_2)
-                sign_2 = np.sign(np.cross(v1, v2))
+                sign_2 = np.sign(cross_2d(v1, v2))
 
                 v1     = np.subtract(s_2, s_1)
                 v2     = np.subtract(wp_1, s_2)
-                sign_3 = np.sign(np.cross(v1, v2))
+                sign_3 = np.sign(cross_2d(v1, v2))
                 v2     = np.subtract(wp_2, s_2)
-                sign_4 = np.sign(np.cross(v1, v2))
+                sign_4 = np.sign(cross_2d(v1, v2))
 
                 # Check if the line segments intersect.
                 if (sign_1 != sign_2) and (sign_3 != sign_4):
@@ -321,7 +321,7 @@ class BehaviouralPlanner:
                     intersect_flag = True
                 if (sign_3 == 0) and pointOnSegment(s_1, wp_1, s_2):
                     intersect_flag = True
-                if (sign_3 == 0) and pointOnSegment(s_1, wp_2, s_2):
+                if (sign_4 == 0) and pointOnSegment(s_1, wp_2, s_2):
                     intersect_flag = True
 
                 # If there is an intersection with a stop line, update
@@ -444,6 +444,11 @@ def get_closest_index(waypoints, ego_state):
     # ------------------------------------------------------------------
 
     return closest_len, closest_index
+
+# Computes the z component of the cross product of two 2D vectors. np.cross no
+# longer accepts 2D vectors from NumPy 2.5 on.
+def cross_2d(a, b):
+    return a[0] * b[1] - a[1] * b[0]
 
 # Checks if p2 lies on segment p1-p3, if p1, p2, p3 are collinear.        
 def pointOnSegment(p1, p2, p3):
