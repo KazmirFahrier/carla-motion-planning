@@ -66,9 +66,8 @@ class VelocityPlanner:
     # - follow_lead_vehicle denotes whether or not we need to follow a lead
     #   vehicle, with state given by lead_car_state.
     # The order of precedence for handling these cases is stop sign handling,
-    # lead vehicle handling, then nominal lane maintenance. In a real velocity
-    # planner you would need to handle the coupling between these states, but
-    # for simplicity this project can be implemented by isolating each case.
+    # lead vehicle handling, then nominal lane maintenance. When stopping and
+    # following apply at the same time, the lower speed of the two is used.
     # For all profiles, the required acceleration is given by self._a_max.
     # Recall that the path is of the form [x_points, y_points, t_points].
     def compute_velocity_profile(self, path, desired_speed, ego_state, 
@@ -129,6 +128,16 @@ class VelocityPlanner:
         # Generate a trapezoidal profile to decelerate to stop.
         if decelerate_to_stop:
             profile = self.decelerate_profile(path, start_speed)
+
+            # A lead vehicle can be waiting before the stop line, so keep the
+            # lower of the two speeds at every point. desired_speed is zero
+            # while stopping, so follow at the lead vehicle's own speed.
+            if follow_lead_vehicle:
+                follow_profile = self.follow_profile(path, start_speed, 
+                                                     lead_car_state[2], 
+                                                     lead_car_state)
+                for point, follow_point in zip(profile, follow_profile):
+                    point[2] = min(point[2], follow_point[2])
 
         # If we need to follow the lead vehicle, make sure we decelerate to its
         # speed by the time we reach the time gap point.
@@ -378,13 +387,14 @@ class VelocityPlanner:
         # Here we will compute the speed profile from our initial speed to the
         # end of the ramp.
         vi = start_speed
-        for i in range(ramp_end_index + 1):
+        for i in range(min(ramp_end_index + 1, len(path[0]) - 1)):
             dist = np.linalg.norm([path[0][i+1] - path[0][i], 
                                    path[1][i+1] - path[1][i]])
+            # Do not go past the desired speed in either direction.
             if desired_speed < start_speed:
-                vf = calc_final_speed(vi, -self._a_max, dist)
+                vf = max(calc_final_speed(vi, -self._a_max, dist), desired_speed)
             else:
-                vf = calc_final_speed(vi, self._a_max, dist)
+                vf = min(calc_final_speed(vi, self._a_max, dist), desired_speed)
 
             profile.append([path[0][i], path[1][i], vi])
             vi = vf
@@ -392,7 +402,7 @@ class VelocityPlanner:
         # Once we hit the time gap point, we need to be at the desired speed.
         # If we can't get there using a_max, do an abrupt change in the profile
         # to use the controller to decelerate more quickly.
-        for i in range(ramp_end_index + 1, len(path[0])):
+        for i in range(len(profile), len(path[0])):
             profile.append([path[0][i], path[1][i], desired_speed])
 
         return profile

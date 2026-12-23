@@ -96,7 +96,9 @@ PATH_SELECT_WEIGHT     = 10
 A_MAX                  = 1.5              # m/s^2
 SLOW_SPEED             = 2.0              # m/s
 STOP_LINE_BUFFER       = 3.5              # m
-LEAD_VEHICLE_LOOKAHEAD = 20.0             # m
+LEAD_VEHICLE_LOOKAHEAD = 35.0             # m, stopping from 8.33 m/s at
+                                          # A_MAX takes 23.1 m, plus one
+                                          # car length and a margin
 LP_FREQUENCY_DIVISOR   = 2                # Frequency divisor to make the 
                                           # local planner operate at a lower
                                           # frequency than the controller
@@ -831,7 +833,7 @@ def exec_waypoint_nav_demo(args):
                 # Update live plotter with new feedback
                 trajectory_fig.roll("trajectory", current_x, current_y)
                 trajectory_fig.roll("car", current_x, current_y)
-                if lead_car_pos:    # If there exists a lead car, plot it
+                if len(lead_car_pos) > 1: # If there exists a lead car, plot it
                     trajectory_fig.roll("leadcar", lead_car_pos[1][0],
                                         lead_car_pos[1][1])
                 forward_speed_fig.roll("forward_speed", 
