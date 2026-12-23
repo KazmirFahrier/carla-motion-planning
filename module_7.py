@@ -107,9 +107,11 @@ LP_FREQUENCY_DIVISOR   = 2                # Frequency divisor to make the
                                           # number.
 
 # Scenario-specific parameters
-STOP_SIGN_FILE        = 'stop_sign_params.txt'
+STOP_SIGN_FILE        = os.path.join(os.path.dirname(os.path.realpath(__file__)),
+                                     'stop_sign_params.txt')
 STOP_SIGN_FENCELENGTH = 5        # m
-PARKED_CAR_FILE       = 'parked_vehicle_params.txt'
+PARKED_CAR_FILE       = os.path.join(os.path.dirname(os.path.realpath(__file__)),
+                                     'parked_vehicle_params.txt')
 
 # Path interpolation parameters
 INTERP_MAX_POINTS_PLOT    = 10   # number of points used for displaying
@@ -287,7 +289,7 @@ def write_trajectory_file(x_list, y_list, v_list, t_list, collided_list):
 
     with open(file_name, 'w') as trajectory_file: 
         for i in range(len(x_list)):
-            trajectory_file.write('%3.3f, %3.3f, %2.3f, %6.3f %r\n' %\
+            trajectory_file.write('%3.3f, %3.3f, %2.3f, %6.3f, %r\n' %\
                                   (x_list[i], y_list[i], v_list[i], t_list[i],
                                    collided_list[i]))
 
@@ -858,7 +860,7 @@ def exec_waypoint_nav_demo(args):
                             # Colour paths according to collision checking.
                             if not collision_check_array[path_counter]:
                                 colour = 'r'
-                            elif i == best_index:
+                            elif path_counter == best_index:
                                 colour = 'k'
                             else:
                                 colour = 'b'
