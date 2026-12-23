@@ -226,12 +226,12 @@ class VelocityPlanner:
             # The speeds past the stop line buffer should be zero.
             for i in reversed(range(stop_index, len(path[0]))):
                 speeds.insert(0, 0.0)
-            # The rest of the speeds should be a linear ramp from zero,
-            # decelerating at -self._a_max.
+            # Step backward from the stop. Going backward the speed rises, so
+            # the acceleration is +self._a_max.
             for i in reversed(range(stop_index)):
                 dist = np.linalg.norm([path[0][i+1] - path[0][i], 
                                        path[1][i+1] - path[1][i]])
-                vi = calc_final_speed(vf, -self._a_max, dist)
+                vi = calc_final_speed(vf, self._a_max, dist)
                 # We don't want to have points above the starting speed
                 # along our profile, so clamp to start_speed.
                 if vi > start_speed:
