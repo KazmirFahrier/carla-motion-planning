@@ -121,7 +121,7 @@ class Controller2D(object):
         self.vars.create_var('kd', 0.0)
         self.vars.create_var('brake_deadband', 0.05)
         self.vars.create_var('kp_heading', 8.00)
-        self.vars.create_var('k_speed_crosstrack', 0.00)
+        self.vars.create_var('k_speed_crosstrack', 1.00)
         self.vars.create_var('cross_track_deadband', 0.01)
         self.vars.create_var('x_prev', 0.0)
         self.vars.create_var('y_prev', 0.0)
@@ -175,7 +175,6 @@ class Controller2D(object):
             crosstrack_error = np.linalg.norm(crosstrack_vector)
 
             # set deadband to reduce oscillations
-            print(crosstrack_error)
             if crosstrack_error < self.vars.cross_track_deadband:
                 crosstrack_error = 0.0
 
