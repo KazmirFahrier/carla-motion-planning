@@ -107,7 +107,7 @@ Plotting behavior can be changed in `options.cfg`.
 - `PATH_SELECT_WEIGHT` of 10 makes the planner take the widest free path around the parked car.
 - The planner has no map of the road edges or of other lanes.
 - Only the parked car is checked for collisions. The lead vehicle is handled through speed.
-- Any standstill while slowing for a line counts as the stop, even if it is behind another car.
+- The 35 m following distance does not depend on speed, so the car stays more than 20 m behind slow traffic.
 - The curvature limit of 0.5 per meter is looser than a real car can steer.
 
 ## Outputs
