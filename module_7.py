@@ -376,8 +376,8 @@ def exec_waypoint_nav_demo(args):
                     [0, 0                       ],
                     [0, STOP_SIGN_FENCELENGTH]])
             rotyaw = np.array([
-                    [np.cos(yaw), np.sin(yaw)],
-                    [-np.sin(yaw), np.cos(yaw)]])
+                    [np.cos(yaw), -np.sin(yaw)],
+                    [np.sin(yaw), np.cos(yaw)]])
             spos_shift = np.array([
                     [x, x],
                     [y, y]])
@@ -410,8 +410,8 @@ def exec_waypoint_nav_demo(args):
                     [-xrad, -xrad, -xrad, 0,    xrad, xrad, xrad,  0    ],
                     [-yrad, 0,     yrad,  yrad, yrad, 0,    -yrad, -yrad]])
             rotyaw = np.array([
-                    [np.cos(yaw), np.sin(yaw)],
-                    [-np.sin(yaw), np.cos(yaw)]])
+                    [np.cos(yaw), -np.sin(yaw)],
+                    [np.sin(yaw), np.cos(yaw)]])
             cpos_shift = np.array([
                     [x, x, x, x, x, x, x, x],
                     [y, y, y, y, y, y, y, y]])
