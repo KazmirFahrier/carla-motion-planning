@@ -640,6 +640,7 @@ def exec_waypoint_nav_demo(args):
 
         # Initialize the current timestamp.
         current_timestamp = start_timestamp
+        last_plan_timestamp = start_timestamp
 
         # Initialize collision history
         prev_collision_vehicles    = 0
@@ -720,8 +721,10 @@ def exec_waypoint_nav_demo(args):
                 # flow of the planner, which in turn will help you implement the functions
                 # flagged for you in the TODO's.
 
-                # Compute open loop speed estimate.
-                open_loop_speed = lp._velocity_planner.get_open_loop_speed(current_timestamp - prev_timestamp)
+                # Compute open loop speed estimate, using the time since the
+                # last plan (LP_FREQUENCY_DIVISOR frames, not one).
+                open_loop_speed = lp._velocity_planner.get_open_loop_speed(current_timestamp - last_plan_timestamp)
+                last_plan_timestamp = current_timestamp
 
                 # Calculate the goal state set in the local frame for the local planner.
                 # Current speed should be open loop for the velocity profile generation.
